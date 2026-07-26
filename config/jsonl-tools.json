@@ -1,0 +1,14 @@
+{
+  "defaults": {
+    "head_limit": 10,
+    "count_quiet": false
+  },
+  "aliases": {
+    "count": "bin/jsonl-count",
+    "head": "bin/jsonl-head"
+  },
+  "notes": [
+    "blank lines are ignored",
+    "records are newline-delimited JSON objects or arrays"
+  ]
+}
