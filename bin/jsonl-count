@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Count non-empty JSONL records.
+set -u
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=../lib/jsonl_common.sh
+. "$script_dir/../lib/jsonl_common.sh"
+
+usage() {
+    cat <<'USAGE'
+Usage: jsonl-count [options] FILE [FILE...]
+
+Count non-empty JSONL records in one or more files.
+
+Options:
+  -t, --total   print one total instead of per-file counts
+  -q, --quiet   print counts without filenames
+  -h, --help    show this help
+USAGE
+}
+
+total_only=false
+quiet=false
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -t|--total) total_only=true ;;
+        -q|--quiet) quiet=true ;;
+        -h|--help) usage; exit 0 ;;
+        --) shift; break ;;
+        -*) jsonl_die "unknown option: $1" ;;
+        *) break ;;
+    esac
+    shift
+done
+
+[ "$#" -gt 0 ] || { usage >&2; exit 2; }
+
+total=0
+for file in "$@"; do
+    jsonl_require_file "$file"
+    count=$(jsonl_count_records "$file")
+    total=$((total + count))
+    if [ "$total_only" = false ]; then
+        if [ "$quiet" = true ]; then
+            printf '%d\n' "$count"
+        else
+            printf '%8d  %s\n' "$count" "$file"
+        fi
+    fi
+done
+
+if [ "$total_only" = true ]; then
+    printf '%d\n' "$total"
+fi
