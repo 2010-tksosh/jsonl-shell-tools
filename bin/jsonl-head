@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Print the first N non-empty JSONL records.
+set -u
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=../lib/jsonl_common.sh
+. "$script_dir/../lib/jsonl_common.sh"
+
+usage() {
+    cat <<'USAGE'
+Usage: jsonl-head [options] FILE
+
+Print the first N non-empty JSONL records. Use - as FILE for stdin.
+
+Options:
+  -n N          print N records (default: 10)
+  -h, --help    show this help
+USAGE
+}
+
+limit=10
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -n)
+            [ "$#" -ge 2 ] || jsonl_die "-n requires a value"
+            shift
+            limit=$1
+            ;;
+        -n*) limit=${1#-n} ;;
+        -h|--help) usage; exit 0 ;;
+        --) shift; break ;;
+        -*) jsonl_die "unknown option: $1" ;;
+        *) break ;;
+    esac
+    shift
+done
+
+[ "$#" -eq 1 ] || { usage >&2; exit 2; }
+jsonl_require_uint "$limit" || jsonl_die "invalid record count: $limit"
+
+source_file=$1
+if [ "$source_file" != "-" ]; then
+    jsonl_require_file "$source_file"
+fi
+
+jsonl_head_records "$limit" "$source_file"
